@@ -3477,6 +3477,11 @@ test('the tank minimized to its small form is drawn as the low band', () => {
   expect(terminalTankRows(20, 'widget')).toBe(4)
 })
 
+test('the tank opened full size is drawn tall, like the dock', () => {
+  expect(tankSize(45, 'full')).toEqual(tankSize(45, 'dock'))
+  expect(terminalTankRows(30, 'full')).toBe(14)
+})
+
 // --- 0.29: waiting counted, circles, the sea, the bottle ashore, /crab what, presets
 
 test('the flag says how long Claude has waited, from a minute on', () => {
