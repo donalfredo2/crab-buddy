@@ -391,8 +391,14 @@ export const stripWidth = (bodyColumns: number, isDue: boolean, surface?: string
   return Math.max(200, Math.min(1600, Math.round((bodyColumns || 100) * room.cell) - room.buttons - (isDue ? room.snooze : 0)))
 }
 
-/** Where a surface seats a pane. `widget` is the desktop's small form of a minimized pane: drawn as the low band. */
-export type Seat = 'dock' | 'inline' | 'widget'
+/**
+ * Where a surface seats a pane. `widget` is the desktop's small form of a minimized pane: drawn as the low band.
+ * `full` (newer Claude Code) gives the pane the whole view: drawn like the dock, tall and with more sky.
+ */
+export type Seat = 'dock' | 'full' | 'inline' | 'widget'
+
+/** A seat with room to grow tall: the dock beside the chat, or the whole view. */
+const isTall = (placement: Seat): boolean => placement === 'dock' || placement === 'full'
 
 /**
  * The tank: the same beach drawn bigger (2x in a 352 px dock by default; 1x to 2.5x
@@ -402,7 +408,7 @@ export type Seat = 'dock' | 'inline' | 'widget'
 export const tankSize = (bodyColumns: number, placement: Seat) => {
   const width = Math.max(200, Math.min(1600, (bodyColumns || 40) * 8 - 8))
   const scale = Math.max(1, Math.min(2.5, width / 176))
-  const height = placement === 'dock' ? Math.max(160, Math.min(640, Math.round(width * 0.8))) : 160
+  const height = isTall(placement) ? Math.max(160, Math.min(640, Math.round(width * 0.8))) : 160
   return { width, height, sceneWidth: Math.round(width / scale), sceneHeight: Math.max(SCENE_H, Math.round(height / scale)) }
 }
 
@@ -412,9 +418,9 @@ export const STRIP_ROWS = 4
 /** The terminal's strip, leaving room for the buttons beside it. */
 export const terminalColumns = (bodyColumns: number, isDue: boolean): number => Math.max(20, (bodyColumns || 100) - (isDue ? 30 : 18))
 
-/** The tank in a terminal: docked, as tall as the dock allows up to 14 rows; inline, 4. */
+/** The tank in a terminal: docked or full, as tall as the pane allows up to 14 rows; inline, 4. */
 export const terminalTankRows = (bodyRows: number, placement: Seat): number =>
-  placement === 'dock' ? Math.max(4, Math.min(14, bodyRows - 2)) : 4
+  isTall(placement) ? Math.max(4, Math.min(14, bodyRows - 2)) : 4
 
 async function todays($: EngineInterface): Promise<Costume> {
   return wornAt(await $.clock.now(), (await read($, weather))?.kind)
@@ -2046,7 +2052,7 @@ export const register: Register = (on, options) => {
       const opened = await openTank($)
       await setTank($, true)
       if (!opened.isPlaced) return { text: `The tank is open but this surface isn't showing it (${opened.reason}), so the crab stays above the prompt for now. /crab strip cancels.` }
-      const where = tankSeat ? `${tankSeat.placement === 'dock' ? 'docked beside the chat' : tankSeat.placement === 'widget' ? 'minimized to its small form' : 'above the prompt'}, ${tankSeat.columns} columns wide` : 'just opened'
+      const where = tankSeat ? `${tankSeat.placement === 'dock' ? 'docked beside the chat' : tankSeat.placement === 'full' ? 'opened full size' : tankSeat.placement === 'widget' ? 'minimized to its small form' : 'above the prompt'}, ${tankSeat.columns} columns wide` : 'just opened'
       return { text: `The crab is in its tank (${where}). /crab strip brings it back above the prompt.` }
     }
     if (word === 'strip') {
